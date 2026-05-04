@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iOS-Inspired Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .calculator-container {
+            background: #1c1c1c;
+            border-radius: 30px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 320px;
+            width: 100%;
+        }
+
+        .display {
+            background: #000;
+            color: #fff;
+            font-size: 2.5rem;
+            text-align: right;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            word-wrap: break-word;
+            word-break: break-all;
+            min-height: 80px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+            font-weight: 300;
+            font-family: 'Courier New', monospace;
+            line-height: 1.2;
+        }
+
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            padding: 20px;
+            font-size: 1.5rem;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Number buttons - Dark Gray */
+        .btn-number {
+            background: #333;
+            color: #fff;
+        }
+
+        .btn-number:hover {
+            background: #444;
+            transform: scale(1.05);
+        }
+
+        .btn-number:active {
+            background: #222;
+            transform: scale(0.98);
+        }
+
+        /* Operator buttons - Orange */
+        .btn-operator {
+            background: #ff9500;
+            color: #fff;
+        }
+
+        .btn-operator:hover {
+            background: #ffb143;
+            transform: scale(1.05);
+        }
+
+        .btn-operator:active {
+            background: #e68900;
+            transform: scale(0.98);
+        }
+
+        /* Utility buttons - Light Gray */
+        .btn-utility {
+            background: #a5a5a5;
+            color: #fff;
+        }
+
+        .btn-utility:hover {
+            background: #b8b8b8;
+            transform: scale(1.05);
+        }
+
+        .btn-utility:active {
+            background: #999;
+            transform: scale(0.98);
+        }
+
+        /* Equals button - Special Orange */
+        .btn-equals {
+            background: #ff9500;
+            color: #fff;
+            grid-column: span 2;
+        }
+
+        .btn-equals:hover {
+            background: #ffb143;
+            transform: scale(1.05);
+        }
+
+        .btn-equals:active {
+            background: #e68900;
+            transform: scale(0.98);
+        }
+
+        @media (max-width: 480px) {
+            .calculator-container {
+                max-width: 100%;
+                border-radius: 20px;
+                padding: 15px;
+            }
+
+            .display {
+                font-size: 2rem;
+                padding: 15px;
+                margin-bottom: 15px;
+            }
+
+            .buttons-grid {
+                gap: 10px;
+            }
+
+            button {
+                padding: 15px;
+                font-size: 1.2rem;
+                border-radius: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container">
+        <div class="display" id="display">0</div>
+        <div class="buttons-grid">
+            <button class="btn-utility" onclick="calculator.clear()">AC</button>
+            <button class="btn-utility" onclick="calculator.toggleSign()">+/-</button>
+            <button class="btn-utility" onclick="calculator.percent()">%</button>
+            <button class="btn-operator" onclick="calculator.operate('÷')">÷</button>
+
+            <button class="btn-number" onclick="calculator.appendNumber('7')">7</button>
+            <button class="btn-number" onclick="calculator.appendNumber('8')">8</button>
+            <button class="btn-number" onclick="calculator.appendNumber('9')">9</button>
+            <button class="btn-operator" onclick="calculator.operate('×')">×</button>
+
+            <button class="btn-number" onclick="calculator.appendNumber('4')">4</button>
+            <button class="btn-number" onclick="calculator.appendNumber('5')">5</button>
+            <button class="btn-number" onclick="calculator.appendNumber('6')">6</button>
+            <button class="btn-operator" onclick="calculator.operate('-')">-</button>
+
+            <button class="btn-number" onclick="calculator.appendNumber('1')">1</button>
+            <button class="btn-number" onclick="calculator.appendNumber('2')">2</button>
+            <button class="btn-number" onclick="calculator.appendNumber('3')">3</button>
+            <button class="btn-operator" onclick="calculator.operate('+')">+</button>
+
+            <button class="btn-number" onclick="calculator.appendNumber('00')" style="grid-column: span 1;">00</button>
+            <button class="btn-number" onclick="calculator.appendNumber('0')">0</button>
+            <button class="btn-number" onclick="calculator.decimal()">.</button>
+            <button class="btn-equals" onclick="calculator.equals()">=</button>
+        </div>
+    </div>
+
+    <script>
+        const calculator = {
+            display: document.getElementById('display'),
+            currentValue: '0',
+            previousValue: null,
+            operator: null,
+            shouldResetDisplay: false,
+
+            updateDisplay() {
+                this.display.textContent = this.currentValue;
+            },
+
+            appendNumber(num) {
+                if (this.shouldResetDisplay) {
+                    this.currentValue = num;
+                    this.shouldResetDisplay = false;
+                } else {
+                    if (this.currentValue === '0' && num !== '00') {
+                        this.currentValue = num;
+                    } else if (this.currentValue === '0' && num === '00') {
+                        this.currentValue = '0';
+                    } else {
+                        this.currentValue += num;
+                    }
+                }
+                this.updateDisplay();
+            },
+
+            decimal() {
+                if (this.shouldResetDisplay) {
+                    this.currentValue = '0.';
+                    this.shouldResetDisplay = false;
+                } else if (!this.currentValue.includes('.')) {
+                    this.currentValue += '.';
+                }
+                this.updateDisplay();
+            },
+
+            clear() {
+                this.currentValue = '0';
+                this.previousValue = null;
+                this.operator = null;
+                this.shouldResetDisplay = false;
+                this.updateDisplay();
+            },
+
+            toggleSign() {
+                const num = parseFloat(this.currentValue);
+                this.currentValue = String(num * -1);
+                this.updateDisplay();
+            },
+
+            percent() {
+                const num = parseFloat(this.currentValue);
+                this.currentValue = String(num / 100);
+                this.updateDisplay();
+            },
+
+            operate(nextOperator) {
+                const inputValue = parseFloat(this.currentValue);
+
+                if (this.previousValue === null) {
+                    this.previousValue = inputValue;
+                } else if (this.operator) {
+                    const result = this.calculate(this.previousValue, inputValue, this.operator);
+                    this.currentValue = String(result);
+                    this.previousValue = result;
+                    this.updateDisplay();
+                }
+
+                this.operator = nextOperator;
+                this.shouldResetDisplay = true;
+            },
+
+            calculate(prev, current, op) {
+                switch (op) {
+                    case '+':
+                        return prev + current;
+                    case '-':
+                        return prev - current;
+                    case '×':
+                        return prev * current;
+                    case '÷':
+                        if (current === 0) {
+                            alert("Can't divide by 0");
+                            return 0;
+                        }
+                        return prev / current;
+                    default:
+                        return current;
+                }
+            },
+
+            equals() {
+                const inputValue = parseFloat(this.currentValue);
+
+                if (this.previousValue === null || this.operator === null) {
+                    return;
+                }
+
+                const result = this.calculate(this.previousValue, inputValue, this.operator);
+                this.currentValue = String(result);
+                this.previousValue = null;
+                this.operator = null;
+                this.shouldResetDisplay = true;
+                this.updateDisplay();
+
+                console.log('Calculation result:', result);
+            }
+        };
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') calculator.appendNumber(e.key);
+            if (e.key === '.') calculator.decimal();
+            if (e.key === '+') { e.preventDefault(); calculator.operate('+'); }
+            if (e.key === '-') { e.preventDefault(); calculator.operate('-'); }
+            if (e.key === '*') { e.preventDefault(); calculator.operate('×'); }
+            if (e.key === '/') { e.preventDefault(); calculator.operate('÷'); }
+            if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calculator.equals(); }
+            if (e.key === 'Backspace') { e.preventDefault(); calculator.clear(); }
+        });
+    </script>
+</body>
+</html>
